@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unbeatable Tic-Tac-Toe AI</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f4f9f4 0%, #e8f3e8 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: #2e3d30;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 6px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            color: #2d4231;
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            color: #607363;
+            margin-bottom: 25px;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-template-rows: repeat(3, 100px);
+            gap: 12px;
+            background-color: #c8dcce;
+            padding: 12px;
+            border-radius: 20px;
+            box-shadow: 0 12px 32px rgba(45, 66, 49, 0.08);
+        }
+
+        .cell {
+            background-color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            font-size: 2.4rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .cell:hover {
+            background-color: #fafdfa;
+        }
+
+        .cell:active {
+            transform: scale(0.95);
+        }
+
+        .cell.x {
+            color: #4a7c59;
+        }
+
+        .cell.o {
+            color: #b36b77;
+        }
+
+        .status-container {
+            margin-top: 25px;
+            text-align: center;
+            height: 80px;
+        }
+
+        #status-text {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #2d4231;
+        }
+
+        .btn-reset {
+            background-color: #4a7c59;
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(74, 124, 89, 0.2);
+            transition: background-color 0.2s, transform 0.1s;
+            display: none;
+        }
+
+        .btn-reset:hover {
+            background-color: #3b6347;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Tic-Tac-Toe AI</h1>
+    <div class="subtitle"></div>
+
+    <div class="board">
+        <button class="cell" onclick="makeMove(0)"></button>
+        <button class="cell" onclick="makeMove(1)"></button>
+        <button class="cell" onclick="makeMove(2)"></button>
+        <button class="cell" onclick="makeMove(3)"></button>
+        <button class="cell" onclick="makeMove(4)"></button>
+        <button class="cell" onclick="makeMove(5)"></button>
+        <button class="cell" onclick="makeMove(6)"></button>
+        <button class="cell" onclick="makeMove(7)"></button>
+        <button class="cell" onclick="makeMove(8)"></button>
+    </div>
+
+    <div class="status-container">
+        <div id="status-text">Your turn! (You are X)</div>
+        <button class="btn-reset" id="reset-btn" onclick="resetGame()">Play Again</button>
+    </div>
+
+<script>
+    let board = ["", "", "", "", "", "", "", "", ""];
+    let gameActive = true;
+
+    function makeMove(cellIndex) {
+        if (board[cellIndex] !== "" || !gameActive) return;
+
+        board[cellIndex] = "X";
+        updateUi();
+
+        document.getElementById("status-text").innerText = "AI is thinking...";
+        gameActive = false; 
+
+        fetch('/play', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ 'board': board })
+        })
+        .then(response => response.json())
+        .then(data => {
+            board = data.board;
+            updateUi();
+
+            if (data.winner) {
+                endGame(data.winner);
+            } else {
+                gameActive = true;
+                document.getElementById("status-text").innerText = "Your turn! (You are X)";
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            gameActive = true;
+        });
+    }
+
+    function updateUi() {
+        const cells = document.querySelectorAll(".cell");
+        cells.forEach((cell, index) => {
+            cell.innerText = board[index];
+            cell.classList.remove("x", "o");
+            
+            if (board[index] === "X") cell.classList.add("x");
+            if (board[index] === "O") cell.classList.add("o");
+        });
+    }
+
+    function endGame(winner) {
+        gameActive = false;
+        const statusText = document.getElementById("status-text");
+        
+        if (winner === "X") {
+            statusText.innerText = "🎉 Unbelievable! You won!";
+        } else if (winner === "O") {
+            statusText.innerText = "🤖 AI Wins! Better luck next time.";
+        } else if (winner === "Tie") {
+            statusText.innerText = "🤝 It's a Tie game!";
+        }
+        
+        document.getElementById("reset-btn").style.display = "inline-block";
+    }
+
+    function resetGame() {
+        board = ["", "", "", "", "", "", "", "", ""];
+        gameActive = true;
+        updateUi();
+        document.getElementById("status-text").innerText = "Your turn! (You are X)";
+        document.getElementById("reset-btn").style.display = "none";
+    }
+</script>
+
+</body>
+</html>
